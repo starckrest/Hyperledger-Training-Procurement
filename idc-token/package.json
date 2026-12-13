@@ -1,0 +1,17 @@
+{
+  "name": "idc-token",
+  "version": "1.0.0",
+  "description": "IndustrialCoin (IDC) account-based token chaincode for Hyperledger Fabric",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "fabric-chaincode-node start"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "fabric-contract-api": "~2.5",
+    "fabric-shim": "~2.5"
+  }
+}

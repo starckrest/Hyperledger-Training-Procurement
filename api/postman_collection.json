@@ -1,0 +1,129 @@
+{
+  "info": {
+    "_postman_id": "91de62d6-08f3-4a9b-94d2-c65e9f13e239",
+    "name": "Industrial Equipment Procurement and Payment API",
+    "description": "Local coursework collection. Set baseUrl to http://127.0.0.1:3000. Each request selects a Phase 1 CA identity using X-User-Id and X-Org. Run the lifecycle requests in order; onboard Org3 before QA inspection. The purchase price body is submitted to the API and forwarded to Fabric in transient data.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3000" },
+    { "key": "equipmentId", "value": "EQ001" },
+    { "key": "purchaseOrderId", "value": "PO-EQ001" },
+    { "key": "spenderIdentity", "value": "REPLACE_WITH_FINANCE_CERTIFICATE_ID" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Check API health",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/healthz", "host": ["{{baseUrl}}"], "path": ["api", "healthz"] } }
+        }
+      ]
+    },
+    {
+      "name": "Procurement workflow",
+      "item": [
+        {
+          "name": "1. Register equipment (Org1 sales)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-User-Id", "value": "sales" }, { "key": "X-Org", "value": "org1" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"equipmentId\": \"{{equipmentId}}\",\n  \"name\": \"CNC Milling Machine\",\n  \"manufacturer\": \"Siemens\",\n  \"serialNumber\": \"CNC20260001\",\n  \"year\": \"2026\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/equipment", "host": ["{{baseUrl}}"], "path": ["api", "equipment"] }
+          }
+        },
+        {
+          "name": "2. Create purchase order (Org2 procurement; prices sent transiently)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-User-Id", "value": "procurement" }, { "key": "X-Org", "value": "org2" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"equipmentId\": \"{{equipmentId}}\",\n  \"purchaseOrderId\": \"{{purchaseOrderId}}\",\n  \"originalPrice\": \"2500000\",\n  \"discount\": \"200000\",\n  \"finalPrice\": \"2300000\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/purchase-orders", "host": ["{{baseUrl}}"], "path": ["api", "purchase-orders"] }
+          }
+        },
+        {
+          "name": "3. Agree terms (Org1 sales)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "sales" }, { "key": "X-Org", "value": "org1" }], "url": { "raw": "{{baseUrl}}/api/equipment/{{equipmentId}}/agree-terms", "host": ["{{baseUrl}}"], "path": ["api", "equipment", "{{equipmentId}}", "agree-terms"] } }
+        },
+        {
+          "name": "4. Dispatch equipment (Org1 logistics)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "logistics" }, { "key": "X-Org", "value": "org1" }], "url": { "raw": "{{baseUrl}}/api/equipment/{{equipmentId}}/dispatch", "host": ["{{baseUrl}}"], "path": ["api", "equipment", "{{equipmentId}}", "dispatch"] } }
+        },
+        {
+          "name": "5. Approve inspection (Org3 QA; onboard Org3 first)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "qa" }, { "key": "X-Org", "value": "org3" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"decision\": \"APPROVED\"\n}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/equipment/{{equipmentId}}/inspection", "host": ["{{baseUrl}}"], "path": ["api", "equipment", "{{equipmentId}}", "inspection"] } }
+        },
+        {
+          "name": "6. Settle payment (Org2 finance)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "finance" }, { "key": "X-Org", "value": "org2" }], "url": { "raw": "{{baseUrl}}/api/equipment/{{equipmentId}}/settlement", "host": ["{{baseUrl}}"], "path": ["api", "equipment", "{{equipmentId}}", "settlement"] } }
+        },
+        {
+          "name": "7. Transfer ownership (Org1 sales)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "sales" }, { "key": "X-Org", "value": "org1" }], "url": { "raw": "{{baseUrl}}/api/equipment/{{equipmentId}}/transfer-ownership", "host": ["{{baseUrl}}"], "path": ["api", "equipment", "{{equipmentId}}", "transfer-ownership"] } }
+        },
+        {
+          "name": "Read public equipment (Org3 audit)",
+          "request": { "method": "GET", "header": [{ "key": "X-User-Id", "value": "audit" }, { "key": "X-Org", "value": "org3" }], "url": { "raw": "{{baseUrl}}/api/equipment/{{equipmentId}}", "host": ["{{baseUrl}}"], "path": ["api", "equipment", "{{equipmentId}}"] } }
+        },
+        {
+          "name": "Read public purchase order (Org3 audit)",
+          "request": { "method": "GET", "header": [{ "key": "X-User-Id", "value": "audit" }, { "key": "X-Org", "value": "org3" }], "url": { "raw": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}", "host": ["{{baseUrl}}"], "path": ["api", "purchase-orders", "{{purchaseOrderId}}"] } }
+        },
+        {
+          "name": "Read private agreement (Org2 procurement)",
+          "request": { "method": "GET", "header": [{ "key": "X-User-Id", "value": "procurement" }, { "key": "X-Org", "value": "org2" }], "url": { "raw": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}/private", "host": ["{{baseUrl}}"], "path": ["api", "purchase-orders", "{{purchaseOrderId}}", "private"] } }
+        },
+        {
+          "name": "Read equipment history (Org3 audit)",
+          "request": { "method": "GET", "header": [{ "key": "X-User-Id", "value": "audit" }, { "key": "X-Org", "value": "org3" }], "url": { "raw": "{{baseUrl}}/api/equipment/{{equipmentId}}/history", "host": ["{{baseUrl}}"], "path": ["api", "equipment", "{{equipmentId}}", "history"] } }
+        },
+        {
+          "name": "Listen to procurement events (SSE; Org1 sales)",
+          "request": { "method": "GET", "header": [{ "key": "X-User-Id", "value": "sales" }, { "key": "X-Org", "value": "org1" }, { "key": "Accept", "value": "text/event-stream" }], "url": { "raw": "{{baseUrl}}/api/events", "host": ["{{baseUrl}}"], "path": ["api", "events"] } }
+        }
+      ]
+    },
+    {
+      "name": "IndustrialCoin token operations",
+      "item": [
+        {
+          "name": "Initialize token (Org2 finance; run once)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "finance" }, { "key": "X-Org", "value": "org2" }], "url": { "raw": "{{baseUrl}}/api/token/initialize", "host": ["{{baseUrl}}"], "path": ["api", "token", "initialize"] } }
+        },
+        {
+          "name": "Mint IDC (Org2 finance; optional demo)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "finance" }, { "key": "X-Org", "value": "org2" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"recipientMspId\": \"Org1MSP\",\n  \"amount\": \"1\"\n}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/token/mint", "host": ["{{baseUrl}}"], "path": ["api", "token", "mint"] } }
+        },
+        {
+          "name": "Read total supply",
+          "request": { "method": "GET", "header": [{ "key": "X-User-Id", "value": "audit" }, { "key": "X-Org", "value": "org3" }], "url": { "raw": "{{baseUrl}}/api/token/total-supply", "host": ["{{baseUrl}}"], "path": ["api", "token", "total-supply"] } }
+        },
+        {
+          "name": "Read Org1 balance",
+          "request": { "method": "GET", "header": [{ "key": "X-User-Id", "value": "audit" }, { "key": "X-Org", "value": "org3" }], "url": { "raw": "{{baseUrl}}/api/token/balances/Org1MSP", "host": ["{{baseUrl}}"], "path": ["api", "token", "balances", "Org1MSP"] } }
+        },
+        {
+          "name": "Transfer IDC (Org2 finance; optional demo)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "finance" }, { "key": "X-Org", "value": "org2" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"recipientMspId\": \"Org1MSP\",\n  \"amount\": \"1\"\n}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/token/transfer", "host": ["{{baseUrl}}"], "path": ["api", "token", "transfer"] } }
+        },
+        {
+          "name": "Approve spender (Org2 finance; fill identity variable)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "finance" }, { "key": "X-Org", "value": "org2" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"spenderIdentity\": \"{{spenderIdentity}}\",\n  \"amount\": \"1\"\n}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/token/approve", "host": ["{{baseUrl}}"], "path": ["api", "token", "approve"] } }
+        },
+        {
+          "name": "Read allowance (set URL-encoded identity variable)",
+          "request": { "method": "GET", "header": [{ "key": "X-User-Id", "value": "audit" }, { "key": "X-Org", "value": "org3" }], "url": { "raw": "{{baseUrl}}/api/token/allowance?ownerMspId=Org2MSP&spenderIdentity={{spenderIdentity}}", "host": ["{{baseUrl}}"], "path": ["api", "token", "allowance"], "query": [{ "key": "ownerMspId", "value": "Org2MSP" }, { "key": "spenderIdentity", "value": "{{spenderIdentity}}" }] } }
+        },
+        {
+          "name": "Transfer from approved account (Org2 finance; optional demo)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "finance" }, { "key": "X-Org", "value": "org2" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"ownerMspId\": \"Org2MSP\",\n  \"recipientMspId\": \"Org1MSP\",\n  \"amount\": \"1\"\n}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/token/transfer-from", "host": ["{{baseUrl}}"], "path": ["api", "token", "transfer-from"] } }
+        },
+        {
+          "name": "Burn IDC (Org2 finance; optional demo)",
+          "request": { "method": "POST", "header": [{ "key": "X-User-Id", "value": "finance" }, { "key": "X-Org", "value": "org2" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"amount\": \"1\"\n}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/token/burn", "host": ["{{baseUrl}}"], "path": ["api", "token", "burn"] } }
+        }
+      ]
+    }
+  ]
+}

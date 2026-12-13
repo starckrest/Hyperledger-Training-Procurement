@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ed">
+  <title>Procurement flow · Fabric learning console</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">⌘</span><span>Fabric / <b>Learning console</b></span></a>
+    <div class="network"><span class="pulse" id="health-dot"></span><span id="health-label">Checking local API…</span><span class="network-sep">·</span><span id="channel-label">channel</span></div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div class="eyebrow">INDUSTRIAL PROCUREMENT · INTERACTIVE WALKTHROUGH</div>
+      <h1>Follow one purchase<br><em>from registration to transfer.</em></h1>
+      <p>Each step is a real request to your API and a real Fabric ledger transaction. Choose the actor, submit an action, then inspect the state and transaction evidence.</p>
+      <div class="intro-note"><span>ⓘ</span> This is a local study UI. Actions write permanently to your running channel. Use a fresh demo ID such as <code>EQ-DEMO-01</code>.</div>
+    </section>
+
+    <section class="flow-wrap">
+      <div class="section-heading"><div><span class="eyebrow">THE BUSINESS FLOW</span><h2>One record, shared by three organizations</h2></div><span class="read-chip">Public state is shared · private terms are restricted</span></div>
+      <div class="flow" id="flow">
+        <div class="flow-step" data-status="REGISTERED"><span class="step-no">01</span><span class="step-icon">＋</span><b>Register</b><small>Org1 · Sales</small></div><i>→</i>
+        <div class="flow-step" data-status="PO_CREATED"><span class="step-no">02</span><span class="step-icon">▤</span><b>Purchase order</b><small>Org2 · Procurement</small></div><i>→</i>
+        <div class="flow-step" data-status="TERMS_AGREED"><span class="step-no">03</span><span class="step-icon">◇</span><b>Agree terms</b><small>Org1 · Sales</small></div><i>→</i>
+        <div class="flow-step" data-status="DISPATCHED"><span class="step-no">04</span><span class="step-icon">⇢</span><b>Dispatch</b><small>Org1 · Logistics</small></div><i>→</i>
+        <div class="flow-step" data-status="APPROVED"><span class="step-no">05</span><span class="step-icon">✓</span><b>Inspect</b><small>Org3 · QA</small></div><i>→</i>
+        <div class="flow-step" data-status="PAID"><span class="step-no">06</span><span class="step-icon">◎</span><b>Settle</b><small>Org2 · Finance</small></div><i>→</i>
+        <div class="flow-step" data-status="TRANSFERRED"><span class="step-no">07</span><span class="step-icon">↗</span><b>Transfer</b><small>Org1 · Sales</small></div>
+      </div>
+      <div class="progress-caption"><span id="current-status">No record loaded</span><span id="progress-count">0 / 7 steps</span></div>
+      <div class="progress-track"><span id="progress-bar"></span></div>
+    </section>
+
+    <section class="workspace">
+      <div class="left-column">
+        <article class="card action-card">
+          <div class="card-head"><div><span class="eyebrow">TRY THE WORKFLOW</span><h2>Choose a record</h2></div><button class="icon-button" id="refresh" title="Refresh ledger data">↻</button></div>
+          <div class="form-grid">
+            <label>Equipment ID<input id="equipmentId" value="EQ-DEMO-01" autocomplete="off"></label>
+            <label>Purchase order ID<input id="purchaseOrderId" value="PO-DEMO-01" autocomplete="off"></label>
+          </div>
+          <div class="divider"></div>
+          <div class="actor-row"><span class="actor-avatar org2">02</span><div><b>Org2 · Procurement</b><small>Price is sent as transient input and saved in the private collection.</small></div><span class="role-tag">PROCUREMENT</span></div>
+          <div class="form-grid price-grid">
+            <label>Original price (IDC)<input id="originalPrice" type="number" min="1" value="250000"></label>
+            <label>Discount<input id="discount" type="number" min="0" value="20000"></label>
+            <label>Final price<input id="finalPrice" type="number" min="1" value="230000"></label>
+          </div>
+          <button class="action primary" id="create-po">Create purchase order <span>→</span></button>
+          <p class="microcopy">1 IDC = INR 1. The UI sends price values to the API; the chaincode stores them in the Org1/Org2 private data collection.</p>
+          <div class="divider"></div>
+          <div class="actions-list">
+            <div class="actor-row"><span class="actor-avatar org1">01</span><div><b>Org1 · Sales</b><small>Register equipment, then agree to terms.</small></div></div>
+            <div class="button-row"><button class="action" id="register">Register equipment</button><button class="action" id="agree">Agree to terms</button></div>
+            <div class="actor-row"><span class="actor-avatar org1">01</span><div><b>Org1 · Logistics</b><small>Dispatch only after terms are agreed.</small></div></div>
+            <button class="action" id="dispatch">Dispatch equipment</button>
+            <div class="actor-row"><span class="actor-avatar org3">03</span><div><b>Org3 · QA</b><small>Inspect after dispatch. A rejection blocks payment.</small></div></div>
+            <div class="button-row"><button class="action" id="inspect-approve">Approve inspection</button><button class="action danger-soft" id="inspect-reject">Reject inspection</button></div>
+            <div class="actor-row"><span class="actor-avatar org2">02</span><div><b>Org2 · Finance</b><small>Settlement invokes IDC token transfer on the same channel.</small></div></div>
+            <button class="action" id="settle">Settle payment</button>
+            <div class="actor-row"><span class="actor-avatar org1">01</span><div><b>Org1 · Sales</b><small>Transfer ownership only after payment.</small></div></div>
+            <button class="action" id="transfer">Transfer ownership</button>
+          </div>
+        </article>
+        <article class="card concepts">
+          <span class="eyebrow">WHAT FABRIC DOES</span><h2>Think of each click as a proposal</h2>
+          <div class="concept-row"><span class="concept-icon">1</span><div><b>Identity</b><p>The API selects the enrolled Fabric identity from the actor headers. The certificate carries the organization and role attributes.</p></div></div>
+          <div class="concept-row"><span class="concept-icon">2</span><div><b>Endorsement</b><p>Required peers simulate the transaction. For some state changes, key-level policies require multiple organizations to endorse.</p></div></div>
+          <div class="concept-row"><span class="concept-icon">3</span><div><b>Order and validate</b><p>The orderer puts the endorsed transaction in a block. Peers validate it; only a valid transaction updates world state.</p></div></div>
+          <div class="concept-row"><span class="concept-icon">4</span><div><b>Public versus private</b><p>Equipment status and PO references are public on the channel. Commercial prices are private to Org1 and Org2; their hash can be checked on the channel.</p></div></div>
+        </article>
+      </div>
+
+      <div class="right-column">
+        <article class="card record-card">
+          <div class="card-head"><div><span class="eyebrow">LEDGER VIEW</span><h2>Current equipment</h2></div><span class="status-badge" id="status-badge">NOT LOADED</span></div>
+          <div id="record-empty" class="empty-state">Enter an equipment ID and choose <b>Load from ledger</b>.</div>
+          <div id="record-fields" class="record-fields hidden">
+            <div><small>EQUIPMENT</small><b id="r-equipment">—</b></div><div><small>OWNER</small><b id="r-owner">—</b></div>
+            <div><small>STATUS</small><b id="r-status">—</b></div><div><small>PURCHASE ORDER</small><b id="r-po">—</b></div>
+            <div><small>INSPECTION</small><b id="r-inspection">—</b></div><div><small>MANUFACTURER</small><b id="r-maker">—</b></div>
+          </div>
+          <button class="action secondary" id="load-record">Load from ledger</button>
+        </article>
+
+        <article class="card balances-card">
+          <div class="card-head"><div><span class="eyebrow">IDC TOKEN CHAINCODE</span><h2>Organization balances</h2></div><button class="text-button" id="refresh-balances">Refresh</button></div>
+          <div class="balances"><div><small>ORG1 TREASURY</small><b id="balance-org1">—</b><span>IDC</span></div><div><small>ORG2 TREASURY</small><b id="balance-org2">—</b><span>IDC</span></div></div>
+          <p class="microcopy">A successful settlement moves the final price from Org2 to Org1. Balances are public ledger state.</p>
+        </article>
+
+        <article class="card private-card">
+          <div class="card-head"><div><span class="eyebrow">PRIVATE DATA COLLECTION</span><h2>Commercial terms</h2></div><span class="lock">⌑ ORG1 + ORG2</span></div>
+          <p class="microcopy">Only collection members can read these terms. Select an authorized identity to see the private record.</p>
+          <div class="button-row"><button class="action secondary" id="read-private-org1">Read as Org1</button><button class="action secondary" id="read-private-org2">Read as Org2</button></div>
+          <pre class="private-output" id="private-output">Private terms have not been requested.</pre>
+        </article>
+
+        <article class="card evidence-card">
+          <div class="card-head"><div><span class="eyebrow">LIVE FABRIC EVENTS</span><h2>Transaction trail</h2></div><span class="live-label"><i></i> LIVE</span></div>
+          <div id="events" class="events"><div class="empty-state">Waiting for workflow events…</div></div>
+        </article>
+
+        <article class="card history-card">
+          <div class="card-head"><div><span class="eyebrow">AUDIT TRAIL</span><h2>Record history</h2></div><button class="text-button" id="load-history">Load history</button></div>
+          <div id="history" class="history-list"><div class="empty-state">History is read from the equipment key.</div></div>
+        </article>
+
+        <article class="card console-card">
+          <div class="card-head"><div><span class="eyebrow">REQUEST EVIDENCE</span><h2>What just happened?</h2></div><button class="text-button" id="clear-log">Clear</button></div>
+          <div id="console" class="console"><div class="empty-state">API requests and transaction IDs will appear here.</div></div>
+        </article>
+      </div>
+    </section>
+    <footer>Built for learning on a local Fabric test network · The API headers select demo identities; they are not production authentication.</footer>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
