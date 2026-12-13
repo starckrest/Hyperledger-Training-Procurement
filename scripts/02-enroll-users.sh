@@ -44,4 +44,5 @@ if [[ "$target" == org3 ]]; then
   enroll_user org3 qa qa quality
   enroll_user org3 audit audit audit
 fi
+"$(cd "$(dirname "$0")" && pwd)/07-import-wallet-identities.sh" "$target"
 printf 'Enrollment secrets are stored with owner-only permissions in %s/.local/ca-user-secrets.env\n' "$PROJECT_ROOT"

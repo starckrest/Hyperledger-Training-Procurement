@@ -27,7 +27,7 @@ scripts/01-network-up.sh
 scripts/02-enroll-users.sh all
 ```
 
-`01-network-up.sh` creates the sample network and channel named by `CHANNEL_NAME` (default `procurementchannel`). It does not reset an existing network. User enrollment passwords are generated locally and stored in the ignored `.local/ca-user-secrets.env` file with owner-only permissions. Keep that file private; back it up securely if those identities must be reenrolled later.
+`01-network-up.sh` creates the sample network and channel named by `CHANNEL_NAME` (default `procurementchannel`). It does not reset an existing network. User enrollment passwords are generated locally and stored in the ignored `.local/ca-user-secrets.env` file with owner-only permissions. Keep that file private; back it up securely if those identities must be reenrolled later. `02-enroll-users.sh` also imports the resulting certificates and signing keys into the ignored `.local/wallets/` file-system wallet, where wallet files are restricted to the local user. To import identities enrolled earlier, run `scripts/07-import-wallet-identities.sh all`.
 
 ## Org3 onboarding
 
@@ -56,6 +56,7 @@ The script asks the CA to revoke the identity and generate a CRL, then submits t
 - `scripts/02-enroll-users.sh`: registers and enrolls department identities with `role` and `department` enrollment attributes.
 - `scripts/03-onboard-org3.sh`: adds the third organization using the Fabric sample script.
 - `scripts/04-revoke-user.sh`: revokes an identity and submits the generated CRL as a channel configuration update.
+- `scripts/07-import-wallet-identities.sh`: imports already enrolled identities into the local, Git-ignored Fabric Gateway wallet.
 - `config/collections_config.json`: private collection for commercial terms, readable and writable by Org1 and Org2 members.
 
 Identity mapping in this initial setup:

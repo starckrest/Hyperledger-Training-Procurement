@@ -12,27 +12,24 @@ function resolveIdentity(orgName, userId) {
     throw error;
   }
 
-  const userFolder = org.users[userId];
-  const mspDirectory = path.join(
-    config.TEST_NETWORK,
-    'organizations',
-    'peerOrganizations',
-    org.domain,
-    'users',
-    `${userFolder}@${org.domain}`,
-    'msp',
-  );
-  const certificatePath = path.join(mspDirectory, 'signcerts', 'cert.pem');
-  const keyDirectory = path.join(mspDirectory, 'keystore');
-  if (!fs.existsSync(certificatePath) || !fs.existsSync(keyDirectory)) {
-    const error = new Error(`CA enrollment is missing for ${userId} at ${orgName}. Run the Phase 1 enrollment script first.`);
+  const walletPath = path.join(config.WALLET_DIR, `${orgName}-${userId}.id`);
+  if (!fs.existsSync(walletPath)) {
+    const error = new Error(`Wallet identity is missing for ${userId} at ${orgName}. Run scripts/07-import-wallet-identities.sh ${orgName} after enrollment.`);
     error.statusCode = 503;
     throw error;
   }
-
-  const keyFile = fs.readdirSync(keyDirectory).find((name) => name.endsWith('_sk') || name.endsWith('.pem'));
-  if (!keyFile) {
-    const error = new Error(`No private key was found in the enrolled MSP for ${userId} at ${orgName}.`);
+  let walletIdentity;
+  try {
+    walletIdentity = JSON.parse(fs.readFileSync(walletPath, 'utf8'));
+  } catch {
+    const error = new Error(`Wallet identity file is invalid for ${userId} at ${orgName}. Re-import the identity.`);
+    error.statusCode = 503;
+    throw error;
+  }
+  if (walletIdentity.label !== `${orgName}-${userId}` || walletIdentity.mspId !== org.mspId ||
+      !walletIdentity.credentials?.certificate || !walletIdentity.credentials?.privateKey ||
+      !walletIdentity.metadata || walletIdentity.metadata.orgName !== orgName || walletIdentity.metadata.userId !== userId) {
+    const error = new Error(`Wallet identity is incomplete or mismatched for ${userId} at ${orgName}. Re-import the identity.`);
     error.statusCode = 503;
     throw error;
   }
@@ -45,19 +42,10 @@ function resolveIdentity(orgName, userId) {
     endpoint: org.endpoint,
     tlsServerName: org.tlsServerName,
     port: org.port,
-    role: userId === 'qa' ? 'qa' : userId === 'audit' ? 'audit' : userId,
-    certificatePath,
-    privateKeyPath: path.join(keyDirectory, keyFile),
-    tlsRootCertPath: path.join(
-      config.TEST_NETWORK,
-      'organizations',
-      'peerOrganizations',
-      org.domain,
-      'peers',
-      `peer0.${org.domain}`,
-      'tls',
-      'ca.crt',
-    ),
+    role: walletIdentity.metadata.role,
+    certificate: walletIdentity.credentials.certificate,
+    privateKey: walletIdentity.credentials.privateKey,
+    tlsRootCertPath: walletIdentity.metadata.tlsRootCertPath,
   });
 }
 

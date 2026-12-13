@@ -37,7 +37,7 @@ cd "$HOME/Desktop/Hyperledger Assignment"
 cp .env.example .env
 ```
 
-Edit `.env` if your Fabric samples directory or channel differs. `.env`, CA credentials, certificates, private keys, MSP directories, `.local/`, and `node_modules/` are ignored by Git. Never commit enrolled private keys or generated CA passwords.
+Edit `.env` if your Fabric samples directory or channel differs. `.env`, CA credentials, certificates, private keys, MSP directories, `.local/`, and `node_modules/` are ignored by Git. Never commit enrolled private keys or generated CA passwords. After enrollment, `02-enroll-users.sh` imports each enrolled identity into a local file-system wallet under `.local/wallets/` with owner-only directory and file permissions. If identities were enrolled before this wallet import was added, run `./scripts/07-import-wallet-identities.sh all` (or select `org1`, `org2`, or `org3`).
 
 ## Start the network and deploy chaincodes
 
@@ -87,7 +87,7 @@ npm install
 npm start
 ```
 
-The service listens at `http://127.0.0.1:3000`. Check `GET /api/healthz`. Requests select one of the enrolled application identities using `X-Org` and `X-User-Id` headers; this is for a local demonstration, not a production login design. See [api/README.md](api/README.md) and [the Postman collection](api/postman_collection.json) for routes and examples.
+The service listens at `http://127.0.0.1:3000`. Check `GET /api/healthz`. Requests select a local wallet identity using `X-Org` and `X-User-Id` headers; this is for a local demonstration, not a production login design. The API reads the certificate and signing key from the file-system wallet and uses them with Fabric Gateway. See [api/README.md](api/README.md) and [the Postman collection](api/postman_collection.json) for routes and examples.
 
 ### Visual learning console
 

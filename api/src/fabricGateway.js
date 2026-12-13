@@ -17,7 +17,7 @@ function getSession(identity) {
   const cached = sessions.get(cacheKey);
   if (cached) return cached;
 
-  for (const requiredPath of [identity.certificatePath, identity.privateKeyPath, identity.tlsRootCertPath]) {
+  for (const requiredPath of [identity.tlsRootCertPath]) {
     if (!fs.existsSync(requiredPath)) {
       const error = new Error(`Fabric connection material is missing: ${requiredPath}`);
       error.statusCode = 503;
@@ -25,8 +25,8 @@ function getSession(identity) {
     }
   }
 
-  const certificate = fs.readFileSync(identity.certificatePath);
-  const privateKey = crypto.createPrivateKey(fs.readFileSync(identity.privateKeyPath));
+  const certificate = Buffer.from(identity.certificate);
+  const privateKey = crypto.createPrivateKey(identity.privateKey);
   const tlsRootCert = fs.readFileSync(identity.tlsRootCertPath);
   const client = new grpc.Client(
     identity.endpoint,

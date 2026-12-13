@@ -18,6 +18,7 @@ function expandPath(value) {
 const rawSamplesDir = process.env.FABRIC_SAMPLES_DIR || path.join(os.homedir(), 'Desktop', 'HyperledgerTraining', 'fabric-samples');
 const FABRIC_SAMPLES_DIR = path.resolve(expandPath(rawSamplesDir));
 const TEST_NETWORK = path.join(FABRIC_SAMPLES_DIR, 'test-network');
+const WALLET_DIR = path.resolve(expandPath(process.env.FABRIC_WALLET_DIR || path.join(PROJECT_ROOT, '.local', 'wallets')));
 
 const ORGANIZATIONS = Object.freeze({
   org1: Object.freeze({
@@ -53,6 +54,7 @@ module.exports = Object.freeze({
   PROJECT_ROOT,
   FABRIC_SAMPLES_DIR,
   TEST_NETWORK,
+  WALLET_DIR,
   CHANNEL_NAME: process.env.CHANNEL_NAME || 'procurementchannel',
   EVENTS_ENABLED: !['0', 'false', 'no'].includes(String(process.env.EVENTS_ENABLED || 'true').toLowerCase()),
   EVENT_START_BLOCK: process.env.EVENT_START_BLOCK || '0',
