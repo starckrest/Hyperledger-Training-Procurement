@@ -59,9 +59,9 @@ async function no(label, user, method, route, body, text) {
     if (label !== 'Duplicate equipment registration' || method !== 'POST' || route !== '/api/equipment') {
       throw new Error(`${label}: unexpected rejection: ${why}`);
     }
-    const existing = await call(user, 'GET', '/api/equipment/EQ001');
+    const existing = await call(user, 'GET', '/api/equipment/EQ008');
     const recordOnLedger = existing.payload.result?.result;
-    if (!existing.response.ok || recordOnLedger?.serialNumber !== 'SN-EQ001' || recordOnLedger?.name !== 'Industrial Pump') {
+    if (!existing.response.ok || recordOnLedger?.serialNumber !== 'SN-EQ008' || recordOnLedger?.name !== 'Industrial Pump') {
       throw new Error(`${label}: rejection reason was unavailable and existing record verification failed: ${why}`);
     }
   }
@@ -126,14 +126,14 @@ async function eventAndRegistration() {
       for (const frame of frames) {
         if (!/^event: EquipmentRegistered$/m.test(frame)) continue;
         const data = frame.match(/^data: (.+)$/m)?.[1];
-        if (data && JSON.parse(data).payload?.equipmentId === 'EQ001') return JSON.parse(data);
+        if (data && JSON.parse(data).payload?.equipmentId === 'EQ008') return JSON.parse(data);
       }
     }
   })();
   try {
     await new Promise((resolve) => setTimeout(resolve, 200));
-    await ok('Register EQ001 and capture EquipmentRegistered event', 'sales', 'POST', '/api/equipment', {
-      equipmentId: 'EQ001', name: 'Industrial Pump', manufacturer: 'Northstar Works', serialNumber: 'SN-EQ001', year: '2025',
+    await ok('Register EQ008 and capture EquipmentRegistered event', 'sales', 'POST', '/api/equipment', {
+      equipmentId: 'EQ008', name: 'Industrial Pump', manufacturer: 'Northstar Works', serialNumber: 'SN-EQ008', year: '2025',
     }, 201);
     const caught = await Promise.race([event, new Promise((_, reject) => setTimeout(() => reject(new Error('Timed out waiting for EquipmentRegistered.')), 15000))]);
     record('Verify event transaction ID', 'PASS', { tx: caught.transactionId, event: caught.eventName });
@@ -164,55 +164,55 @@ async function run() {
   if (!initialized && !initError.toLowerCase().includes('already initialized')) throw new Error(`Token initialization failed: ${JSON.stringify(init.payload)}`);
   record('Initialize IDC supply if needed', init.response.ok ? 'PASS' : 'ALREADY INITIALIZED', { tx: init.tx });
 
-  const existingEquipment = await call('sales', 'GET', '/api/equipment/EQ001');
-  if (existingEquipment.response.ok && existingEquipment.payload.result?.result?.equipmentId === 'EQ001') {
-    record('Resume after EQ001 registration', 'ALREADY ON LEDGER', { tx: existingEquipment.tx }); // prior attempt registered and captured the event
+  const existingEquipment = await call('sales', 'GET', '/api/equipment/EQ008');
+  if (existingEquipment.response.ok && existingEquipment.payload.result?.result?.equipmentId === 'EQ008') {
+    record('Resume after EQ008 registration', 'ALREADY ON LEDGER', { tx: existingEquipment.tx }); // prior attempt registered and captured the event
   } else {
     await eventAndRegistration(); // 1
   }
   await no('Duplicate equipment registration', 'sales', 'POST', '/api/equipment', {
-    equipmentId: 'EQ001', name: 'Duplicate', manufacturer: 'Northstar Works', serialNumber: 'SN-DUP', year: '2025',
+    equipmentId: 'EQ008', name: 'Duplicate', manufacturer: 'Northstar Works', serialNumber: 'SN-DUP', year: '2025',
   }, 'already registered'); // 12
   await directReject('Register as Org3', 'qa', 'procurement', 'RegisterEquipment', ['EQ-ORG3', 'X', 'Y', 'SN-ORG3', '2025'], 'role'); // 13
 
-  const existingPO = await call('procurement', 'GET', '/api/purchase-orders/PO001');
-  if (existingPO.response.ok && existingPO.payload.result?.result?.purchaseOrderId === 'PO001') {
-    record('Create PO001 with transient commercial terms', 'ALREADY ON LEDGER', { tx: existingPO.tx });
+  const existingPO = await call('procurement', 'GET', '/api/purchase-orders/PO008');
+  if (existingPO.response.ok && existingPO.payload.result?.result?.purchaseOrderId === 'PO008') {
+    record('Create PO008 with transient commercial terms', 'ALREADY ON LEDGER', { tx: existingPO.tx });
   } else {
-    await ok('Create PO001 with transient commercial terms', 'procurement', 'POST', '/api/purchase-orders', {
-      equipmentId: 'EQ001', purchaseOrderId: 'PO001', originalPrice: '2500000', discount: '200000', finalPrice: '2300000',
+    await ok('Create PO008 with transient commercial terms', 'procurement', 'POST', '/api/purchase-orders', {
+      equipmentId: 'EQ008', purchaseOrderId: 'PO008', originalPrice: '700000', discount: '200000', finalPrice: '500000',
     }, 201);
   } // 2
-  await ok('Read agreement as Org1', 'sales', 'GET', '/api/purchase-orders/PO001/private'); // 3
-  await ok('Read agreement as Org2', 'procurement', 'GET', '/api/purchase-orders/PO001/private'); // 4
-  await directReject('Read private agreement as Org3', 'qa', 'procurement', 'ReadPrivateAgreement', ['PO001'], 'restricted'); // 14
-  const equipmentBeforeAgreement = await call('sales', 'GET', '/api/equipment/EQ001');
+  await ok('Read agreement as Org1', 'sales', 'GET', '/api/purchase-orders/PO008/private'); // 3
+  await ok('Read agreement as Org2', 'procurement', 'GET', '/api/purchase-orders/PO008/private'); // 4
+  await directReject('Read private agreement as Org3', 'qa', 'procurement', 'ReadPrivateAgreement', ['PO008'], 'restricted'); // 14
+  const equipmentBeforeAgreement = await call('sales', 'GET', '/api/equipment/EQ008');
   const statusBeforeAgreement = equipmentBeforeAgreement.payload.result?.result?.status;
   if (statusBeforeAgreement === 'PO_CREATED') {
-    await ok('Agree to terms', 'sales', 'POST', '/api/equipment/EQ001/agree-terms');
+    await ok('Agree to terms', 'sales', 'POST', '/api/equipment/EQ008/agree-terms');
   } else if (['TERMS_AGREED', 'DISPATCHED', 'APPROVED', 'REJECTED', 'PAID', 'TRANSFERRED'].includes(statusBeforeAgreement)) {
     record('Agree to terms', 'ALREADY COMPLETED', { status: statusBeforeAgreement });
   } else {
-    throw new Error(`Cannot determine EQ001 agreement state: ${statusBeforeAgreement || JSON.stringify(equipmentBeforeAgreement.payload)}`);
+    throw new Error(`Cannot determine EQ008 agreement state: ${statusBeforeAgreement || JSON.stringify(equipmentBeforeAgreement.payload)}`);
   }
-  await no('Inspect before dispatch', 'qa', 'POST', '/api/equipment/EQ001/inspection', { decision: 'APPROVED' }, 'only after equipment is dispatched'); // 15
-  await no('Inspect as sales', 'sales', 'POST', '/api/equipment/EQ001/inspection', { decision: 'APPROVED' }); // 16
-  await no('Pay before approval', 'finance', 'POST', '/api/equipment/EQ001/settlement', undefined, 'only after QA approval'); // 17
-  await no('Transfer before payment', 'sales', 'POST', '/api/equipment/EQ001/transfer-ownership', undefined, 'only after payment'); // 21
+  await no('Inspect before dispatch', 'qa', 'POST', '/api/equipment/EQ008/inspection', { decision: 'APPROVED' }, 'only after equipment is dispatched'); // 15
+  await no('Inspect as sales', 'sales', 'POST', '/api/equipment/EQ008/inspection', { decision: 'APPROVED' }); // 16
+  await no('Pay before approval', 'finance', 'POST', '/api/equipment/EQ008/settlement', undefined, 'only after QA approval'); // 17
+  await no('Transfer before payment', 'sales', 'POST', '/api/equipment/EQ008/transfer-ownership', undefined, 'only after payment'); // 21
 
   // Joining Org3 does not install or approve existing chaincodes. This script handles both definitions.
   script('03-onboard-org3.sh');
   script('05-install-org3-chaincodes.sh');
   record('Onboard Org3 without channel reset', 'PASS', { result: 'Org3 joined and application identities enrolled' }); // 9
-  await ok('Org3 reads public record after onboarding', 'audit', 'GET', '/api/equipment/EQ001'); // 10 prerequisite
-  await ok('Dispatch EQ001', 'logistics', 'POST', '/api/equipment/EQ001/dispatch');
-  await sbeReject('Verify SBE rejects fewer than all required organizations (extension)', 'qa', 'InspectEquipment', ['EQ001', 'APPROVED']);
-  await ok('Inspect dispatched equipment as QA', 'qa', 'POST', '/api/equipment/EQ001/inspection', { decision: 'APPROVED' }); // 5
-  await ok('Settle after QA approval', 'finance', 'POST', '/api/equipment/EQ001/settlement'); // 6
-  await no('Reject repeat settlement', 'finance', 'POST', '/api/equipment/EQ001/settlement', undefined, 'only after QA approval'); // 20
-  await ok('Transfer ownership after payment', 'sales', 'POST', '/api/equipment/EQ001/transfer-ownership'); // 7
-  await ok('Read equipment history', 'audit', 'GET', '/api/equipment/EQ001/history'); // 8
-  await ok('Org3 reads historical public records', 'audit', 'GET', '/api/equipment/EQ001/history'); // 10
+  await ok('Org3 reads public record after onboarding', 'audit', 'GET', '/api/equipment/EQ008'); // 10 prerequisite
+  await ok('Dispatch EQ008', 'logistics', 'POST', '/api/equipment/EQ008/dispatch');
+  await sbeReject('Verify SBE rejects fewer than all required organizations (extension)', 'qa', 'InspectEquipment', ['EQ008', 'APPROVED']);
+  await ok('Inspect dispatched equipment as QA', 'qa', 'POST', '/api/equipment/EQ008/inspection', { decision: 'APPROVED' }); // 5
+  await ok('Settle after QA approval', 'finance', 'POST', '/api/equipment/EQ008/settlement'); // 6
+  await no('Reject repeat settlement', 'finance', 'POST', '/api/equipment/EQ008/settlement', undefined, 'only after QA approval'); // 20
+  await ok('Transfer ownership after payment', 'sales', 'POST', '/api/equipment/EQ008/transfer-ownership'); // 7
+  await ok('Read equipment history', 'audit', 'GET', '/api/equipment/EQ008/history'); // 8
+  await ok('Org3 reads historical public records', 'audit', 'GET', '/api/equipment/EQ008/history'); // 10
 
   await ok('Register EQ002 for rejection case', 'sales', 'POST', '/api/equipment', { equipmentId: 'EQ002', name: 'Test Pump', manufacturer: 'Northstar Works', serialNumber: 'SN-EQ002', year: '2025' }, 201);
   await ok('Create PO002', 'procurement', 'POST', '/api/purchase-orders', { equipmentId: 'EQ002', purchaseOrderId: 'PO002', originalPrice: '2000', discount: '1000', finalPrice: '1000' }, 201);
@@ -221,15 +221,15 @@ async function run() {
   await ok('Reject EQ002 in QA', 'qa', 'POST', '/api/equipment/EQ002/inspection', { decision: 'REJECTED' });
   await no('Reject payment for rejected equipment', 'finance', 'POST', '/api/equipment/EQ002/settlement', undefined, 'only after QA approval'); // 18
 
-  await ok('Register EQ003 for insufficient-balance case', 'sales', 'POST', '/api/equipment', { equipmentId: 'EQ003', name: 'High Value Pump', manufacturer: 'Northstar Works', serialNumber: 'SN-EQ003', year: '2025' }, 201);
-  await ok('Create PO003', 'procurement', 'POST', '/api/purchase-orders', { equipmentId: 'EQ003', purchaseOrderId: 'PO003', originalPrice: '1000000', discount: '100000', finalPrice: '900000' }, 201);
-  await ok('Agree terms for EQ003', 'sales', 'POST', '/api/equipment/EQ003/agree-terms');
-  await ok('Dispatch EQ003', 'logistics', 'POST', '/api/equipment/EQ003/dispatch');
-  await ok('Approve EQ003', 'qa', 'POST', '/api/equipment/EQ003/inspection', { decision: 'APPROVED' });
-  await no('Reject settlement for insufficient balance', 'finance', 'POST', '/api/equipment/EQ003/settlement', undefined, 'failed'); // 19
+  await ok('Register EQ005 for insufficient-balance case', 'sales', 'POST', '/api/equipment', { equipmentId: 'EQ005', name: 'High Value Pump', manufacturer: 'Northstar Works', serialNumber: 'SN-EQ005', year: '2025' }, 201);
+  await ok('Create PO005', 'procurement', 'POST', '/api/purchase-orders', { equipmentId: 'EQ005', purchaseOrderId: 'PO005', originalPrice: '3000000', discount: '400000', finalPrice: '2600000' }, 201);
+  await ok('Agree terms for EQ005', 'sales', 'POST', '/api/equipment/EQ005/agree-terms');
+  await ok('Dispatch EQ005', 'logistics', 'POST', '/api/equipment/EQ005/dispatch');
+  await ok('Approve EQ005', 'qa', 'POST', '/api/equipment/EQ005/inspection', { decision: 'APPROVED' });
+  await no('Reject settlement for insufficient balance', 'finance', 'POST', '/api/equipment/EQ005/settlement', undefined, 'failed'); // 19
 
   await directReject('Reject unauthorized token mint', 'sales', 'idc-token', 'Mint', ['Org1MSP', '1'], 'access denied'); // 22
-  // Concurrency extension: endorse both writes against the same EQ003 version before submitting either.
+  // Concurrency extension: endorse both writes against the same EQ004 version before submitting either.
   await ok('Register EQ004 as MVCC fixture', 'sales', 'POST', '/api/equipment', { equipmentId: 'EQ004', name: 'Concurrency Test Pump', manufacturer: 'Northstar Works', serialNumber: 'SN-EQ004', year: '2025' }, 201);
   const contract = fabricGateway.getContract(identity('procurement'), 'procurement');
   const transient = () => Buffer.from(JSON.stringify({ originalPrice: '2000', discount: '1000', finalPrice: '1000', salt: crypto.randomBytes(32).toString('hex') }));
@@ -248,7 +248,7 @@ async function run() {
   let recovered = false;
   for (let attempt = 0; attempt < 30; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
-    const r = await call('sales', 'GET', '/api/equipment/EQ001');
+    const r = await call('sales', 'GET', '/api/equipment/EQ008');
     if (r.response.ok) { recovered = true; break; }
   }
   if (!recovered) throw new Error('Public read did not recover after peer restart.');
